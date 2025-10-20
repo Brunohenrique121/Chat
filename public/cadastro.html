@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Cadastro - MiniChat</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-storage.js"></script>
+  <script src="firebase.js"></script>
+</head>
+<body>
+<div class="container">
+  <h2>Cadastro</h2>
+  <input type="text" id="displayName" placeholder="Nome">
+  <input type="email" id="email" placeholder="Email">
+  <input type="password" id="password" placeholder="Senha">
+
+  <h3>Escolha um avatar</h3>
+  <div id="avatarOptions">
+    <img src="avatars/avatar1.png" class="avatarOption" width="50">
+    <img src="avatars/avatar2.png" class="avatarOption" width="50">
+    <img src="avatars/avatar3.png" class="avatarOption" width="50">
+  </div>
+  <input type="hidden" id="selectedAvatar">
+
+  <button id="cadastroBtn">Cadastrar</button>
+  <p>Já tem conta? <a href="index.html">Login</a></p>
+</div>
+
+<script>
+const avatarOptions = document.querySelectorAll('.avatarOption');
+const selectedAvatarInput = document.getElementById('selectedAvatar');
+
+avatarOptions.forEach(img => {
+  img.onclick = () => {
+    avatarOptions.forEach(i => i.classList.remove('selected'));
+    img.classList.add('selected');
+    selectedAvatarInput.value = img.src;
+  };
+});
+
+const cadastroBtn = document.getElementById('cadastroBtn');
+cadastroBtn.onclick = () => {
+  const email = document.getElementById('email').value;
+  const password = document.getElementById('password').value;
+  const displayName = document.getElementById('displayName').value;
+  const avatarUrl = selectedAvatarInput.value || "default_avatar.png";
+
+  auth.createUserWithEmailAndPassword(email, password)
+    .then(async res => {
+      const user = res.user;
+      await db.collection('users').doc(user.uid).set({
+        email,
+        displayName,
+        avatar: avatarUrl
+      });
+      window.location.href = 'chat.html';
+    })
+    .catch(err => alert(err.message));
+};
+</script>
+</body>
+</html>

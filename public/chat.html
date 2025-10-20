@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Chat - MiniChat</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-storage.js"></script>
+  <script src="firebase.js"></script>
+</head>
+<body>
+<div class="container">
+  <h2>Feed MiniChat</h2>
+
+  <div id="profile">
+    <div style="display:flex; align-items:center;">
+      <img id="myAvatar" src="default_avatar.png" alt="Avatar">
+      <p id="myName" style="margin-left:10px; font-weight:bold;"></p>
+    </div>
+    <div>
+      <input type="file" id="newAvatar">
+      <button id="changeAvatar">Alterar Avatar</button>
+      <button id="logoutBtn">Sair</button>
+    </div>
+  </div>
+
+  <div id="newPost">
+    <textarea id="postText" placeholder="O que você está pensando?"></textarea>
+    <input type="file" id="postImage">
+    <button id="sendPost">Postar</button>
+  </div>
+  
+
+  <div id="feed"></div>
+</div>
+
+<script>
+auth.onAuthStateChanged(async user => {
+  if(!user) return window.location.href = 'index.html';
+  const doc = await db.collection('users').doc(user.uid).get();
+  const userData = doc.data();
+  document.getElementById('myName').textContent = userData.displayName;
+  document.getElementById('myAvatar').src = userData.avatar || "default_avatar.png";
+});
+
+// Logout
+document.getElementById('logoutBtn').onclick = () => {
+  auth.signOut().then(() => window.location.href='index.html');
+};
+
+// Alterar avatar
+document.getElementById('changeAvatar').onclick = async () => {
+  const file = document.getElementById('newAvatar').files[0];
+  if(!file) return alert("Escolha uma imagem!");
+  const user = auth.currentUser;
+  const storageRef = storage.ref().child(`avatars/${user.uid}`);
+  await storageRef.put(file);
+  const avatarUrl = await storageRef.getDownloadURL();
+  await db.collection('users').doc(user.uid).update({ avatar: avatarUrl });
+  document.getElementById('myAvatar').src = avatarUrl;
+};
+
+// Postar mensagem
+document.getElementById('sendPost').onclick = async () => {
+  const text = document.getElementById('postText').value.trim();
+  const file = document.getElementById('postImage').files[0];
+  if(!text && !file) return alert("Escreva algo ou escolha uma imagem");
+  const user = auth.currentUser;
+  let imageUrl = '';
+  if(file){
+    const storageRef = storage.ref().child(`posts/${user.uid}_${Date.now()}`);
+    await storageRef.put(file);
+    imageUrl = await storageRef.getDownloadURL();
+  }
+  await db.collection('posts').add({
+    text,
+    userId: user.uid,
+    image: imageUrl,
+    createdAt: firebase.firestore.FieldValue.serverTimestamp()
+  });
+  document.getElementById('postText').value = '';
+  document.getElementById('postImage').value = '';
+};
+
+// Mostrar feed
+db.collection('posts').orderBy('createdAt','desc')
+  .onSnapshot(async snapshot => {
+    const feedDiv = document.getElementById('feed');
+    feedDiv.innerHTML = '';
+    for(const doc of snapshot.docs){
+      const post = doc.data();
+      const userDoc = await db.collection('users').doc(post.userId).get();
+      const userData = userDoc.data();
+      const div = document.createElement('div');
+      div.classList.add('post');
+      div.innerHTML = `
+        <div class="post-header">
+          <img src="${userData.avatar || 'default_avatar.png'}" width="40">
+          <strong>${userData.displayName}</strong>
+        </div>
+        <p>${post.text}</p>
+        ${post.image ? `<img src="${post.image}">` : ''}
+      `;
+      feedDiv.appendChild(div);
+    }
+  });
+</script>
+</body>
+</html>

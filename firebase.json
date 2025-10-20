@@ -1,0 +1,11 @@
+{
+  "hosting": {
+    "site": "mini-chat-28eae-e3b01",
+    "public": "public",
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**"
+    ]
+  }
+}
